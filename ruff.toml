@@ -1,0 +1,11 @@
+target-version = "py312"
+line-length = 79
+exclude = [".venv", "staticfiles", "media", "web/media"]
+
+[lint]
+select = ["E", "F", "I", "D", "N"]
+ignore = ["D203", "D213", "D401"]
+
+[lint.per-file-ignores]
+"**/migrations/*.py" = ["E501", "D"]
+"core/test_settings.py" = ["F403", "F405"]

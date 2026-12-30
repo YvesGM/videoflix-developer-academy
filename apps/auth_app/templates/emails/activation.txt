@@ -1,0 +1,10 @@
+Hello,
+
+Thank you for registering with Videoflix. Activate your account:
+{{ link|safe }}
+
+This link is time-limited and can only be used once.
+If you did not create an account, please disregard this email.
+
+Best regards,
+Your Videoflix Team.
