@@ -1,0 +1,14 @@
+{% extends "emails/base.html" %}
+{% block subject %}Confirm your email{% endblock %}
+{% block contents %}
+<tr><td style="text-align:center;padding:0 0 24px">{% include "emails/logo.html" %}</td></tr>
+<tr><td>
+  <p>Hello,</p>
+  <p>Thank you for registering with <span style="color:#2e3edf">Videoflix</span>.
+     Please verify your email address to activate your account.</p>
+  <p style="margin:28px 0"><a href="{{ link }}" style="background:#3037e0;border-radius:28px;color:white;font-weight:bold;text-decoration:none;padding:14px 28px;display:inline-block">Activate account</a></p>
+  <p>The link expires after a limited time and can only be used once.</p>
+  <p>If you did not create an account with us, please disregard this email.</p>
+  <p>Best regards,<br>Your Videoflix Team.</p>
+</td></tr>
+{% endblock %}
