@@ -33,12 +33,13 @@ verification record and local test output.
 | Docker with original files | original material fork | hashes, compose startup |
 | Backend only and unchanged frontend | repository contents | Git tree; browser smoke test |
 | Functions at most 14 lines | scripts/check_source.py | source check |
+| Views only handle HTTP responses; helpers separate | apps/*/api/views.py; auth_app/utils.py and services | source review |
 | Single responsibility, documentation | domain APIs, services, docstrings | source review, Ruff |
 | Pythonic, snake_case, PEP8 | ruff.toml | Ruff |
 | No unused imports or variables | Ruff rules F/N | Ruff and review |
 | No commented-out code | authored Python source | review |
 | README and API documentation | README.md, docs, Postman | review |
-| Admin upload, edit/delete, retry | video_app/admin.py | AdminTests, VideoLifecycleTests, manual admin |
+| Admin upload, edit/delete, retry | video_app/admin.py | AdminTests (including permitted and denied admin deletion with file cleanup), VideoLifecycleTests, manual admin |
 | No DB, private media or secrets in Git | .gitignore | Git tree inspection |
 
 ## Deliberate compatibility decisions

@@ -19,6 +19,8 @@ Do not use these Redis databases for application data. No production DB
 writes are required. FFmpeg tests create original synthetic videos and
 check all three real output heights with FFprobe. Integration failures
 must be investigated, not ignored.
+The invalid-source regression intentionally logs an FFprobe failure;
+it must finish with an `ok` result and the overall suite must pass.
 
 If Docker is not present but PostgreSQL, Redis and FFmpeg are installed,
 use a Python 3.12 virtual environment, install requirements.txt, configure
@@ -36,7 +38,9 @@ inside core.test_settings; results do not prove PostgreSQL/Redis behavior.
 3. Import **Videoflix.postman_collection.json** and
    **Videoflix.postman_environment.json** from postman/. Select Videoflix
    Local. base_url has no trailing slash. Keep the Postman cookie jar
-   enabled, and clear stale cookies for 127.0.0.1 before a new run.
+   enabled, and clear stale cookies for 127.0.0.1 before a new run. Enable
+   the runner's variable persistence option if present so the generated
+   test account remains available for the final folder.
 4. Run the entire collection. Registration creates a fresh dummy email,
    stores uid and token, tests inactive login and activation/replay,
    then verifies login cookies, catalogue, all HLS quality manifests and
@@ -47,7 +51,8 @@ inside core.test_settings; results do not prove PostgreSQL/Redis behavior.
    Find the **confirm_password.html** link for the current test email
    and copy the uid and token parameters into the environment's
    reset_uid and reset_token. Do not open the link and change the
-   password before executing the collection.
+   password before executing the collection. If the link expires, request
+   a new reset using folder 05 for the same test email.
 6. Run folder **06 - Confirm password reset and login** using the same
    environment. It checks bad tokens, exact success response, token reuse,
    old password failure, new password login and final logout.
@@ -95,6 +100,9 @@ In Windows, choose a suitable temporary file path instead of /tmp.
 
 - Docker fails to start: check Docker Desktop/daemon, .env, `docker compose
   config --quiet`, and `docker compose logs db redis backend web`.
+- Linux Docker socket permission denied after joining the docker group:
+  log out and back in so all terminals inherit membership, or use
+  `newgrp docker` for the current terminal. Do not loosen socket permissions.
 - Cookies absent: use 127.0.0.1 in both origins and COOKIE_SECURE=False
   only for HTTP local development. Confirm CSRF_TRUSTED_ORIGINS and
   FRONTEND_URL match the frontend port.

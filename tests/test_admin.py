@@ -1,6 +1,8 @@
 """Verify the admin workflow used for all video uploads."""
+from pathlib import Path
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -8,7 +10,12 @@ from django.urls import reverse
 
 from apps.auth_app.models import AuthSession
 from apps.video_app.models import Video
-from apps.video_app.services.storage import cleanup_generation
+from apps.video_app.services.storage import (
+    cleanup_generation,
+    hls_directory,
+    source_directory,
+    thumbnail_name,
+)
 
 from .helpers import PASSWORD, create_video, make_user
 
@@ -43,6 +50,46 @@ class AdminTests(TestCase):
         self.client.force_login(make_user())
         response = self.client.get(reverse("admin:video_app_video_add"))
         self.assertEqual(response.status_code, 302)
+
+    def create_delete_fixture(self):
+        """Prepare a video with original, manifest and thumbnail files."""
+        video = create_video("Admin delete")
+        source = video.video_file.name
+        self.addCleanup(cleanup_generation, source)
+        directory = hls_directory(source)
+        directory.mkdir()
+        (directory / "index.m3u8").write_text("#EXTM3U")
+        (directory / "000.ts").write_bytes(b"segment")
+        thumbnail = Path(settings.MEDIA_ROOT) / thumbnail_name(source)
+        thumbnail.parent.mkdir(parents=True, exist_ok=True)
+        thumbnail.write_bytes(b"image")
+        return video
+
+    def test_admin_delete_video(self):
+        """Delete a video through admin and remove all associated files."""
+        video = self.create_delete_fixture()
+        source = video.video_file.name
+        url = reverse("admin:video_app_video_delete", args=[video.pk])
+        thumbnail = Path(settings.MEDIA_ROOT) / thumbnail_name(source)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(url, {"post": "yes"})
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Video.objects.filter(pk=video.pk).exists())
+        self.assertFalse(source_directory(source).exists())
+        self.assertFalse(hls_directory(source).exists())
+        self.assertFalse(thumbnail.exists())
+
+    def test_non_staff_cannot_delete_video(self):
+        """Reject deletion by an ordinary user and retain the source."""
+        video = self.create_delete_fixture()
+        self.client.force_login(make_user())
+        url = reverse("admin:video_app_video_delete", args=[video.pk])
+        response = self.client.post(url, {"post": "yes"})
+        self.assertRedirects(response, f"{reverse('admin:login')}?next={url}",
+                             fetch_redirect_response=False)
+        self.assertTrue(Video.objects.filter(pk=video.pk).exists())
+        self.assertTrue(source_directory(video.video_file.name).is_dir())
 
     def test_session_read_only_creation(self):
         """Ensure sessions cannot be manually added through the admin."""

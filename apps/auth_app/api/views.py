@@ -9,14 +9,18 @@ from rest_framework.views import APIView
 
 from ..services import (
     activate_account,
-    issue_tokens,
     reset_password,
     revoke_session,
     validate_refresh,
 )
 from ..tasks import send_activation_email, send_reset_email
 from ..tokens import activation_token
-from ..utils import clear_token_cookies, set_token_cookie
+from ..utils import (
+    clear_token_cookies,
+    login_response,
+    refresh_cookie,
+    set_token_cookie,
+)
 from .serializers import (
     INVALID_INPUT,
     EmailSerializer,
@@ -64,18 +68,6 @@ class ActivationView(PublicView):
         return Response({"message": "Account successfully activated."})
 
 
-def login_response(user):
-    """Create the session and set both cookies on the documented response."""
-    access, refresh = issue_tokens(user)
-    response = Response({
-        "detail": "Login successful",
-        "user": {"id": user.pk, "username": user.email},
-    })
-    set_token_cookie(response, "access_token", access)
-    set_token_cookie(response, "refresh_token", refresh)
-    return response
-
-
 class LoginView(PublicView):
     """Issue a revocable cookie-based JWT session."""
 
@@ -87,14 +79,6 @@ class LoginView(PublicView):
         if not serializer.is_valid():
             raise AuthenticationFailed(INVALID_INPUT)
         return login_response(serializer.validated_data["user"])
-
-
-def refresh_cookie(request):
-    """Return the required refresh cookie or raise HTTP 400."""
-    raw = request.COOKIES.get("refresh_token")
-    if not raw:
-        raise ValidationError({"detail": "Refresh token is required."})
-    return raw
 
 
 class TokenRefreshView(PublicView):
