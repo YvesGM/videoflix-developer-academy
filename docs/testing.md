@@ -55,8 +55,8 @@ inside core.test_settings; results do not prove PostgreSQL/Redis behavior.
    environment contains sample test passwords, not account secrets.
 
 The Academy's documented registration token is used for automatic
-activation in Postman. The manual browser checklist verifies the actual activation
-email independently. Reset deliberately requires the actual email;
+activation in Postman. The browser smoke test also verified the actual activation
+email independently; see [verification.md](verification.md). Reset deliberately requires the actual email;
 there is no token disclosure/debug endpoint.
 
 Optional CLI (Node/Newman, installed separately from the project):
